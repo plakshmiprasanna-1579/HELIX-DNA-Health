@@ -894,40 +894,54 @@ async function getEnhancedNutrition() {
 // ── CHAT ──────────────────────────────────────────────────────────────────
 function quickAsk(q) { document.getElementById('chat-input').value = q; sendChat(); }
 
+
 async function sendChat() {
   const input = document.getElementById('chat-input');
-  const text = input.value.trim(); if (!text) return;
+  const text = input.value.trim();
+  if (!text) return;
+
   input.value = '';
   chatHistory.push({ role: 'user', content: text });
   appendMsg('user', text);
+
   const typing = appendTyping();
 
   try {
-    let reply = '';
+    const response = await fetch(`${API}/api/ai/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        messages: chatHistory,
+        upload_id: currentUploadId
+      })
+    });
 
-    if (GEMINI_KEY) {
-      // Use Gemini AI
-      const riskContext = cachedRisks.length
-        ? `\n\nPatient DNA Risk Profile:\n${cachedRisks.map(r=>`${r.disease}: ${Math.round(r.score)}% (${r.level})`).join('\n')}`
-        : '';
-      const prompt = `You are HELIX, an advanced AI DNA genomics health analyst. Be professional, warm, empathetic, scientific yet clear. Always note genetic risk does not equal certainty.${riskContext}\n\nUser question: ${text}`;
-      reply = await callGemini(prompt);
-    } else {
-      // Smart built-in responses based on DNA data
-      reply = generateSmartReply(text, cachedRisks);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Gemini request failed');
     }
+
+    const reply = data.reply;
 
     typing.remove();
     chatHistory.push({ role: 'assistant', content: reply });
     appendMsg('ai', reply);
-  } catch (e) {
+
+  } catch (error) {
+    console.error('HELIX Chat Error:', error);
+
     typing.remove();
-    // Fallback to built-in
+
     const reply = generateSmartReply(text, cachedRisks);
     chatHistory.push({ role: 'assistant', content: reply });
     appendMsg('ai', reply);
   }
 }
+
 
 function generateSmartReply(question, risks) {
   const q = question.toLowerCase();
