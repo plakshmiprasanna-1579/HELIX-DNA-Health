@@ -11,7 +11,11 @@ require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET = process.env.JWT_SECRET || 'helix_secret_123';
+const JWT_SECRET = process.env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is required');
+}
 
 const adapter = new FileSync(path.join(__dirname, 'helix-db.json'));
 const db = low(adapter);
@@ -165,6 +169,10 @@ function computeRisks(snps) {
     { disease: 'Depression Risk',        score: map['rs6265']==='TT'?50:map['rs6265']==='CT'?30:15, level: map['rs6265']==='TT'?'high':map['rs6265']==='CT'?'medium':'low' },
   ];
 }
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 app.listen(PORT, () => {
   console.log(`\n🧬 HELIX API running at http://localhost:${PORT}`);

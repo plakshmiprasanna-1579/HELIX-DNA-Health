@@ -414,7 +414,7 @@ header{padding:16px 28px;display:flex;align-items:center;justify-content:space-b
 
 <script>
 // ── CONFIG ────────────────────────────────────────────────────────────────
-const API = 'http://localhost:5000';
+const API = window.location.origin;
 let token = localStorage.getItem('helix_token');
 let user = JSON.parse(localStorage.getItem('helix_user') || 'null');
 let currentUploadId = localStorage.getItem('helix_upload_id') ? Number(localStorage.getItem('helix_upload_id')) : null;
