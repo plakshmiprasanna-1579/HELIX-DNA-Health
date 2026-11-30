@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+node_modules/
+helix-db.json
+uploads/
+*.log
+.DS_Store

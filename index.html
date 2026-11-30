@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HELIX — DNA Health AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#020508;--bg2:#060d14;--bg3:#0a1520;
+  --teal:#00e5c4;--teal2:#00b89a;--blue:#1a7fff;--pink:#ff4d9e;
+  --text:#e8f4f0;--muted:#4a6a7a;--border:rgba(0,229,196,0.12);--card:rgba(6,20,30,0.85);
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+#dna-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:0.3}
+.particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.particle{position:absolute;border-radius:50%;animation:float linear infinite}
+@keyframes float{0%{transform:translateY(100vh) scale(0);opacity:0}10%{opacity:1}90%{opacity:0.5}100%{transform:translateY(-100px) scale(1);opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,229,196,0.5)}50%{box-shadow:0 0 0 6px rgba(0,229,196,0)}}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes barGrow{from{width:0}to{width:var(--w)}}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+/* HEADER */
+header{padding:16px 28px;display:flex;align-items:center;justify-content:space-between;background:rgba(2,5,8,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-text{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;letter-spacing:3px;background:linear-gradient(135deg,var(--teal),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:1px}
+.status-pill{display:flex;align-items:center;gap:8px;padding:6px 14px;background:rgba(0,229,196,0.06);border:1px solid rgba(0,229,196,0.2);border-radius:20px;font-size:12px;color:var(--teal)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:pulse 2s infinite}
+.nav-btns{display:flex;gap:8px}
+.nav-btn{padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif;font-weight:500}
+.nav-btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.nav-btn.ghost:hover{border-color:var(--teal);color:var(--teal)}
+.nav-btn.primary{background:var(--teal);border:none;color:#020508;font-weight:600}
+.nav-btn.primary:hover{background:var(--teal2)}
+/* AUTH */
+#auth-screen{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;min-height:calc(100vh - 73px)}
+.auth-box{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:36px;backdrop-filter:blur(30px);box-shadow:0 0 60px rgba(0,229,196,0.05);animation:fadeUp 0.5s ease}
+.auth-title{font-family:'Orbitron',monospace;font-size:20px;font-weight:700;color:var(--teal);margin-bottom:4px;letter-spacing:2px}
+.auth-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase}
+.form-input{width:100%;padding:11px 14px;background:rgba(0,0,0,0.4);border:1px solid rgba(0,229,196,0.15);border-radius:10px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:all 0.2s}
+.form-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,229,196,0.07)}
+.form-input::placeholder{color:var(--muted)}
+.auth-btn{width:100%;padding:12px;margin-top:6px;background:linear-gradient(135deg,var(--teal),var(--blue));border:none;border-radius:10px;color:#020508;font-weight:700;font-size:14px;cursor:pointer;font-family:'Orbitron',monospace;letter-spacing:1px;transition:all 0.2s}
+.auth-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,229,196,0.2)}
+.auth-toggle{text-align:center;margin-top:18px;font-size:13px;color:var(--muted)}
+.auth-toggle a{color:var(--teal);cursor:pointer}
+.auth-error{padding:9px 13px;background:rgba(255,77,158,0.08);border:1px solid rgba(255,77,158,0.2);border-radius:8px;font-size:13px;color:#ff4d9e;margin-bottom:14px;display:none}
+/* APP */
+#app-screen{display:none;flex:1;flex-direction:column}
+.app-layout{display:flex;flex:1;height:calc(100vh - 73px)}
+.sidebar{width:215px;flex-shrink:0;background:rgba(2,8,14,0.92);border-right:1px solid var(--border);padding:18px 10px;display:flex;flex-direction:column;backdrop-filter:blur(20px)}
+.sidebar-user{padding:12px;background:rgba(0,229,196,0.04);border:1px solid var(--border);border-radius:12px;margin-bottom:18px;text-align:center}
+.user-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--blue));display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:15px;font-weight:700;color:#020508;margin:0 auto 8px}
+.user-name{font-size:13px;font-weight:600}
+.user-email{font-size:11px;color:var(--muted);margin-top:2px;word-break:break-all}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all 0.2s;margin-bottom:3px;border:1px solid transparent}
+.nav-item:hover{color:var(--teal);background:rgba(0,229,196,0.05)}
+.nav-item.active{color:var(--teal);background:rgba(0,229,196,0.08);border-color:rgba(0,229,196,0.15)}
+.sidebar-footer{margin-top:auto}
+.logout-btn{width:100%;padding:9px;background:transparent;border:1px solid rgba(255,77,158,0.2);border-radius:10px;color:#ff4d9e;font-size:13px;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif}
+.logout-btn:hover{background:rgba(255,77,158,0.07)}
+.content{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:18px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:rgba(0,229,196,0.15);border-radius:2px}
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;backdrop-filter:blur(20px);animation:fadeUp 0.3s ease}
+.card-glow{border-color:rgba(0,229,196,0.18);box-shadow:0 0 28px rgba(0,229,196,0.04)}
+.card-title{font-size:14px;font-weight:600;color:var(--teal);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title{font-family:'Orbitron',monospace;font-size:17px;font-weight:700;color:var(--text);letter-spacing:1px}
+.section-sub{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:1px;margin-bottom:4px}
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat-card{background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.stat-val{font-family:'Orbitron',monospace;font-size:18px;font-weight:700;color:var(--teal)}
+.stat-label{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:1px}
+/* UPLOAD */
+.upload-zone{border:2px dashed rgba(0,229,196,0.2);border-radius:12px;padding:24px 20px;text-align:center;cursor:pointer;transition:all 0.2s;margin-bottom:14px;background:rgba(0,229,196,0.01)}
+.upload-zone:hover{border-color:var(--teal);background:rgba(0,229,196,0.04)}
+.dna-textarea{width:100%;min-height:130px;background:rgba(0,0,0,0.5);border:1px solid rgba(0,229,196,0.15);border-radius:10px;padding:12px;color:var(--teal);font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.9;resize:vertical;outline:none;transition:border-color 0.2s}
+.dna-textarea:focus{border-color:var(--teal)}
+.dna-textarea::placeholder{color:var(--muted)}
+.btn-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.btn{padding:10px 20px;border-radius:10px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;transition:all 0.2s;border:none}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--blue));color:#020508}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,229,196,0.18)}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.btn-outline{background:transparent;border:1px solid rgba(0,229,196,0.25);color:var(--teal)}
+.btn-outline:hover{background:rgba(0,229,196,0.06)}
+.hint{font-size:11px;color:var(--muted)}
+/* REPORT */
+.report-body{font-size:13px;line-height:1.85;color:#b0ccc8}
+.report-body h2{font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:var(--teal);margin:16px 0 7px;letter-spacing:1px;border-bottom:1px solid var(--border);padding-bottom:5px}
+.report-body strong{color:var(--text);font-weight:600}
+.disclaimer{margin-top:14px;padding:10px 13px;background:rgba(255,170,0,0.05);border-left:2px solid rgba(255,170,0,0.3);border-radius:0 8px 8px 0;font-size:11px;color:#aa7700}
+/* RISK */
+.risk-item{margin-bottom:16px}
+.risk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.risk-name{font-size:13px;font-weight:500}
+.risk-pct{font-size:14px;font-weight:700}
+.risk-bar-bg{height:5px;border-radius:3px;background:rgba(255,255,255,0.05);overflow:hidden}
+.risk-bar-fill{height:100%;border-radius:3px;transition:width 1.2s cubic-bezier(0.4,0,0.2,1)}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:1px;margin-left:7px}
+.badge-high{background:rgba(255,80,80,0.12);color:#ff5050;border:1px solid rgba(255,80,80,0.2)}
+.badge-medium{background:rgba(255,170,0,0.1);color:#ffaa00;border:1px solid rgba(255,170,0,0.2)}
+.badge-low{background:rgba(0,229,196,0.1);color:var(--teal);border:1px solid rgba(0,229,196,0.2)}
+/* NUTRITION */
+.nut-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.food-item{display:flex;align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;color:#b0ccc8}
+.food-item:last-child{border-bottom:none}
+.food-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.sup-pill{display:inline-block;padding:5px 11px;border-radius:20px;font-size:12px;margin:3px;background:rgba(79,158,255,0.1);border:1px solid rgba(79,158,255,0.2);color:#4f9eff}
+.risk-tag{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;margin:3px}
+/* CHAT */
+.chat-wrapper{display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:400px}
+.chat-messages{flex:1;overflow-y:auto;padding:4px 0;display:flex;flex-direction:column;gap:12px}
+.chat-messages::-webkit-scrollbar{width:3px}
+.chat-messages::-webkit-scrollbar-thumb{background:rgba(0,229,196,0.15);border-radius:2px}
+.msg{display:flex;gap:10px;align-items:flex-start;animation:fadeUp 0.25s ease}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+.msg-avatar.ai{background:rgba(0,229,196,0.1);border:1px solid rgba(0,229,196,0.2)}
+.msg-avatar.user{background:rgba(79,158,255,0.1);border:1px solid rgba(79,158,255,0.2)}
+.msg-bubble{max-width:82%;padding:11px 14px;border-radius:14px;font-size:13px;line-height:1.8;color:#c8ddd8}
+.msg-bubble.ai{background:rgba(6,20,30,0.9);border:1px solid rgba(0,229,196,0.1);border-radius:4px 14px 14px 14px}
+.msg-bubble.user{background:rgba(26,127,255,0.1);border:1px solid rgba(79,158,255,0.2);border-radius:14px 4px 14px 14px;color:#b8d4f8}
+.msg-bubble h2{font-size:13px;font-weight:700;color:var(--teal);margin:10px 0 5px}
+.msg-bubble strong{color:var(--text)}
+.typing-dots{display:flex;gap:5px;align-items:center;padding:12px 14px}
+.typing-dots span{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:bounce 1.2s infinite}
+.typing-dots span:nth-child(2){animation-delay:0.2s}
+.typing-dots span:nth-child(3){animation-delay:0.4s}
+.chat-footer{border-top:1px solid var(--border);padding-top:12px;margin-top:10px}
+.quick-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.quick-btn{padding:6px 12px;background:transparent;border:1px solid rgba(0,229,196,0.2);border-radius:20px;color:var(--muted);font-size:11px;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif}
+.quick-btn:hover{color:var(--teal);border-color:var(--teal);background:rgba(0,229,196,0.05)}
+.chat-input-row{display:flex;gap:8px}
+.chat-input{flex:1;background:rgba(0,0,0,0.4);border:1px solid rgba(0,229,196,0.15);border-radius:10px;padding:10px 14px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.2s}
+.chat-input:focus{border-color:var(--teal)}
+.chat-send{padding:10px 18px;background:linear-gradient(135deg,var(--teal),var(--blue));border:none;border-radius:10px;color:#020508;font-weight:700;font-size:13px;cursor:pointer}
+.chat-send:hover{opacity:0.9}
+/* EMPTY / LOADING */
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty-icon{font-size:44px;margin-bottom:12px;opacity:0.5}
+.empty-title{font-family:'Orbitron',monospace;font-size:15px;color:rgba(74,106,122,0.8);margin-bottom:7px}
+.loading-box{text-align:center;padding:44px 20px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(2,5,8,0.3);border-top-color:#020508;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:5px}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;background:rgba(0,229,196,0.92);color:#020508;border-radius:12px;font-weight:600;font-size:13px;z-index:9999;transform:translateY(70px);opacity:0;transition:all 0.3s;backdrop-filter:blur(10px)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.error{background:rgba(255,77,158,0.92);color:#fff}
+/* SETTINGS CARD */
+.settings-card{background:rgba(0,0,0,0.3);border:1px solid rgba(255,170,0,0.2);border-radius:12px;padding:16px;margin-bottom:14px}
+.settings-card .label{font-size:12px;color:#ffaa00;margin-bottom:8px;font-weight:600}
+.api-input{width:100%;padding:10px 12px;background:rgba(0,0,0,0.5);border:1px solid rgba(255,170,0,0.2);border-radius:8px;color:var(--text);font-size:13px;font-family:'JetBrains Mono',monospace;outline:none}
+.api-input:focus{border-color:#ffaa00}
+.api-save-btn{padding:8px 18px;background:#ffaa00;color:#020508;border:none;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="dna-canvas"></canvas>
+<div class="particles" id="particles"></div>
+
+<div class="app">
+<header>
+  <div class="logo">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+      <circle cx="20" cy="20" r="19" stroke="rgba(0,229,196,0.25)" stroke-width="1"/>
+      <path d="M13 7 Q20 14 27 7" stroke="#00e5c4" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M13 12 Q20 19 27 12" stroke="#1a7fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M13 17 Q20 24 27 17" stroke="#00e5c4" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M13 22 Q20 29 27 22" stroke="#1a7fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M13 27 Q20 34 27 27" stroke="#00e5c4" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <line x1="13" y1="7" x2="13" y2="33" stroke="rgba(0,229,196,0.35)" stroke-width="1"/>
+      <line x1="27" y1="7" x2="27" y2="33" stroke="rgba(26,127,255,0.35)" stroke-width="1"/>
+    </svg>
+    <div>
+      <div class="logo-text">HELIX</div>
+      <div class="logo-sub">DNA Health Intelligence</div>
+    </div>
+  </div>
+  <div class="status-pill"><span class="status-dot"></span><span id="status-text">Connecting...</span></div>
+  <div class="nav-btns" id="header-auth">
+    <button class="nav-btn ghost" onclick="showAuth('login')">Sign In</button>
+    <button class="nav-btn primary" onclick="showAuth('register')">Get Started</button>
+  </div>
+  <div class="nav-btns" id="header-user" style="display:none">
+    <span style="font-size:13px;color:var(--muted)" id="header-username"></span>
+    <button class="nav-btn ghost" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<main style="display:flex;flex-direction:column;flex:1">
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-title" id="auth-title">SIGN IN</div>
+    <div class="auth-sub" id="auth-sub">Access your DNA health profile</div>
+    <div class="auth-error" id="auth-error"></div>
+    <div class="form-group" id="name-group" style="display:none">
+      <label class="form-label">Full Name</label>
+      <input class="form-input" id="reg-name" type="text" placeholder="Your name"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="auth-email" type="email" placeholder="you@email.com"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="auth-password" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()"/>
+    </div>
+    <button class="auth-btn" onclick="submitAuth()" id="auth-submit-btn">ENTER HELIX</button>
+    <div class="auth-toggle" id="auth-toggle">No account? <a onclick="showAuth('register')">Create one free</a></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+  <div class="app-layout">
+    <div class="sidebar">
+      <div class="sidebar-user">
+        <div class="user-avatar" id="sidebar-avatar">HX</div>
+        <div class="user-name" id="sidebar-name">Loading...</div>
+        <div class="user-email" id="sidebar-email"></div>
+      </div>
+      <div class="nav-item active" onclick="switchTab('upload')" id="nav-upload"><span>🧬</span> DNA Upload</div>
+      <div class="nav-item" onclick="switchTab('analysis')" id="nav-analysis"><span>🔬</span> AI Analysis</div>
+      <div class="nav-item" onclick="switchTab('risk')" id="nav-risk"><span>⚠️</span> Disease Risk</div>
+      <div class="nav-item" onclick="switchTab('nutrition')" id="nav-nutrition"><span>🥗</span> Nutrition</div>
+      <div class="nav-item" onclick="switchTab('chat')" id="nav-chat"><span>💬</span> Chat HELIX</div>
+      <div class="nav-item" onclick="switchTab('settings')" id="nav-settings"><span>⚙️</span> Settings</div>
+      <div class="sidebar-footer"><button class="logout-btn" onclick="logout()">⬡ Sign Out</button></div>
+    </div>
+
+    <div class="content" id="main-content">
+
+      <!-- UPLOAD TAB -->
+      <div id="tab-upload">
+        <div class="section-title">🧬 DNA Upload</div>
+        <div class="section-sub">PASTE SNP DATA · VCF · 23ANDME · ANCESTRYDNA</div>
+        <div class="stats-grid" style="margin:14px 0">
+          <div class="stat-card"><div style="font-size:22px;margin-bottom:6px">🔬</div><div class="stat-val">15K+</div><div class="stat-label">Disease Links</div></div>
+          <div class="stat-card"><div style="font-size:22px;margin-bottom:6px">🧬</div><div class="stat-val">Live</div><div class="stat-label">SNP Analysis</div></div>
+          <div class="stat-card"><div style="font-size:22px;margin-bottom:6px">🔒</div><div class="stat-val">Safe</div><div class="stat-label">Local Storage</div></div>
+        </div>
+        <div class="card card-glow">
+          <div class="card-title">⬆ Upload or Paste Your DNA Data</div>
+          <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+            <input type="file" id="file-input" accept=".txt,.vcf,.csv,.tsv" style="display:none" onchange="handleFile(this)"/>
+            <div style="font-size:32px;margin-bottom:8px">📁</div>
+            <div style="font-weight:600;color:#8090b0;font-size:13px" id="file-label">Click to upload or drag & drop</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">VCF · 23andMe · AncestryDNA · .txt</div>
+          </div>
+          <div style="text-align:center;color:var(--muted);font-size:12px;margin:8px 0">— or paste SNP data directly —</div>
+          <textarea class="dna-textarea" id="dna-input" placeholder="rs429358&#9;TC&#10;rs1801133&#9;CT&#10;rs9939609&#9;AA&#10;rs4988235&#9;CC&#10;..."></textarea>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="uploadDNA()" id="upload-btn">🔬 Analyze DNA</button>
+            <button class="btn btn-outline" onclick="loadSample()">Load Sample Data</button>
+            <span class="hint" id="upload-status"></span>
+          </div>
+        </div>
+        <div class="card" id="uploads-list-card" style="display:none">
+          <div class="card-title">📋 Previous Uploads</div>
+          <div id="uploads-list"></div>
+        </div>
+      </div>
+
+      <!-- ANALYSIS TAB -->
+      <div id="tab-analysis" style="display:none">
+        <div class="section-title">🔬 AI Health Analysis</div>
+        <div class="section-sub">POWERED BY AI · CLINVAR · GWAS CATALOG</div>
+        <div id="analysis-empty" class="card" style="margin-top:14px">
+          <div class="empty"><div class="empty-icon">🧬</div><div class="empty-title">No Analysis Yet</div><div style="font-size:13px">Upload your DNA data first</div><button class="btn btn-primary" style="margin-top:16px" onclick="switchTab('upload')">Upload DNA →</button></div>
+        </div>
+        <div id="analysis-loading" class="card" style="display:none;margin-top:14px">
+          <div class="loading-box"><div style="font-size:40px;margin-bottom:12px">🧬</div><div style="font-family:'Orbitron',monospace;font-size:13px;color:var(--teal);margin-bottom:6px">HELIX IS ANALYZING YOUR DNA</div><div style="font-size:12px;color:var(--muted);margin-bottom:16px">Querying ClinVar · GWAS · PharmGKB...</div><div style="display:flex;justify-content:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--teal);animation:bounce 1.2s infinite;display:inline-block"></span><span style="width:8px;height:8px;border-radius:50%;background:var(--blue);animation:bounce 1.2s 0.2s infinite;display:inline-block"></span><span style="width:8px;height:8px;border-radius:50%;background:var(--pink);animation:bounce 1.2s 0.4s infinite;display:inline-block"></span></div></div>
+        </div>
+        <div id="analysis-result" style="display:none;margin-top:14px">
+          <div class="card card-glow">
+            <div class="card-title">🤖 HELIX Analysis Report</div>
+            <div class="report-body" id="report-content"></div>
+            <div class="disclaimer">⚠ Genetic predisposition ≠ disease certainty. Consult a licensed healthcare professional before making medical decisions.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RISK TAB -->
+      <div id="tab-risk" style="display:none">
+        <div class="section-title">⚠️ Disease Risk</div>
+        <div class="section-sub">COMPUTED FROM YOUR SNP VARIANTS · GWAS POPULATION DATA</div>
+        <div class="card card-glow" style="margin-top:14px">
+          <div class="card-title">📊 Your Risk Profile</div>
+          <div id="risk-content"><div class="empty"><div class="empty-icon">🔬</div><div class="empty-title">Upload DNA First</div></div></div>
+        </div>
+      </div>
+
+      <!-- NUTRITION TAB -->
+      <div id="tab-nutrition" style="display:none">
+        <div class="section-title">🥗 Personalized Nutrition</div>
+        <div class="section-sub">BASED ON YOUR DISEASE RISK · NUTRIGENOMICS</div>
+        <div id="nut-empty" class="card" style="margin-top:14px">
+          <div class="empty"><div class="empty-icon">🥗</div><div class="empty-title">Upload DNA First</div><div style="font-size:13px">Upload your SNP data to get personalized nutrition</div><button class="btn btn-primary" style="margin-top:16px" onclick="switchTab('upload')">Upload DNA →</button></div>
+        </div>
+        <div id="nut-content" style="display:none;margin-top:14px">
+          <!-- Risk summary -->
+          <div class="card" style="border-color:rgba(255,170,0,0.18);margin-bottom:14px">
+            <div class="card-title" style="color:#ffaa00">⚠️ Your Risk-Based Nutrition Plan</div>
+            <div id="nut-risk-tags" style="margin-bottom:8px"></div>
+            <div style="font-size:12px;color:var(--muted)">Foods and supplements selected based on your specific DNA risk profile</div>
+          </div>
+          <div class="nut-grid">
+            <div class="card" style="border-color:rgba(255,80,80,0.18)">
+              <div class="card-title" style="color:#ff5050">🚫 Foods to Avoid</div>
+              <div id="nut-avoid"></div>
+            </div>
+            <div class="card" style="border-color:rgba(0,229,196,0.18)">
+              <div class="card-title">✅ Foods to Eat</div>
+              <div id="nut-eat"></div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-title" style="color:#4f9eff">💊 Supplement Protocol</div>
+            <div id="nut-supplements"></div>
+          </div>
+          <div class="card card-glow">
+            <div class="card-title">📋 Why These Recommendations?</div>
+            <div id="nut-why" class="report-body"></div>
+          </div>
+          <!-- AI Enhanced button (optional) -->
+          <div class="card" style="background:rgba(0,229,196,0.03);text-align:center;padding:16px" id="ai-upgrade-card">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Want an even more detailed AI analysis?</div>
+            <button class="btn btn-primary" onclick="getEnhancedNutrition()" id="enhanced-btn">🤖 Get AI-Enhanced Plan (Needs API Key)</button>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px">Add your Gemini key in Settings tab first</div>
+          </div>
+          <div id="enhanced-result" style="display:none">
+            <div class="card card-glow">
+              <div class="card-title">🧬 AI-Enhanced Nutrition Details</div>
+              <div id="enhanced-content" class="report-body"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHAT TAB -->
+      <div id="tab-chat" style="display:none">
+        <div class="section-title">💬 Chat with HELIX</div>
+        <div class="section-sub">AI GENOMICS ANALYST · KNOWS YOUR DNA</div>
+        <div class="card card-glow chat-wrapper" style="margin-top:14px">
+          <div class="chat-messages" id="chat-messages">
+            <div class="msg">
+              <div class="msg-avatar ai">🧬</div>
+              <div class="msg-bubble ai">Hello! I'm <strong>HELIX</strong>, your DNA health analyst. 🧬<br><br>Upload your DNA on the <strong>DNA Upload</strong> tab, then ask me anything about your genetic health risks, foods, or supplements!<br><br>💡 <strong>Tip:</strong> For AI-powered answers, add your free Gemini key in <strong>Settings</strong>. Or I'll answer based on your DNA risk data!</div>
+            </div>
+          </div>
+          <div class="chat-footer">
+            <div class="quick-btns">
+              <button class="quick-btn" onclick="quickAsk('What diseases am I at risk for?')">Disease risks?</button>
+              <button class="quick-btn" onclick="quickAsk('What foods should I avoid?')">Foods to avoid?</button>
+              <button class="quick-btn" onclick="quickAsk('What supplements do I need?')">Supplements?</button>
+              <button class="quick-btn" onclick="quickAsk('Explain my MTHFR variant')">MTHFR?</button>
+              <button class="quick-btn" onclick="quickAsk('Give me a meal plan')">Meal plan?</button>
+            </div>
+            <div class="chat-input-row">
+              <input class="chat-input" id="chat-input" placeholder="Ask HELIX about your DNA..." onkeydown="if(event.key==='Enter')sendChat()"/>
+              <button class="chat-send" onclick="sendChat()">Send ↗</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div id="tab-settings" style="display:none">
+        <div class="section-title">⚙️ Settings</div>
+        <div class="section-sub">API KEYS · PREFERENCES</div>
+        <div class="card" style="margin-top:14px">
+          <div class="card-title">🤖 AI Configuration</div>
+          <div class="settings-card">
+            <div class="label">🔑 Gemini API Key (Free) — for AI chat & enhanced nutrition</div>
+            <input class="api-input" id="gemini-key-input" type="password" placeholder="AIzaSy...your-key-here"/>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px">Get free key → <strong style="color:var(--teal)">https://aistudio.google.com/app/apikey</strong></div>
+            <button class="api-save-btn" onclick="saveGeminiKey()">💾 Save Key</button>
+          </div>
+          <div class="settings-card" style="border-color:rgba(0,229,196,0.15)">
+            <div class="label" style="color:var(--teal)">ℹ️ Without API Key</div>
+            <div style="font-size:13px;color:#b0ccc8;line-height:1.7">
+              • <strong>Disease Risk</strong> — ✅ Works without key<br>
+              • <strong>Nutrition Plan</strong> — ✅ Works without key (smart DNA-based)<br>
+              • <strong>Chat HELIX</strong> — ✅ Basic answers without key<br>
+              • <strong>AI Analysis</strong> — ⚠️ Needs API key for full report<br>
+              • <strong>AI Chat</strong> — ⚠️ Needs API key for full AI answers
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🗄️ Data Management</div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Your data is stored locally on your computer</div>
+          <button class="btn btn-outline" onclick="clearAndLogout()" style="font-size:12px;color:#ff4d9e;border-color:rgba(255,77,158,0.25)">🗑️ Clear All Data & Logout</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────
+const API = 'http://localhost:5000';
+let token = localStorage.getItem('helix_token');
+let user = JSON.parse(localStorage.getItem('helix_user') || 'null');
+let currentUploadId = localStorage.getItem('helix_upload_id') ? Number(localStorage.getItem('helix_upload_id')) : null;
+let cachedRisks = JSON.parse(localStorage.getItem('helix_risks') || '[]');
+let chatHistory = [];
+let authMode = 'login';
+let GEMINI_KEY = localStorage.getItem('helix_gemini_key') || '';
+
+// ── DNA CANVAS ────────────────────────────────────────────────────────────
+const canvas = document.getElementById('dna-canvas');
+const ctx = canvas.getContext('2d');
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resizeCanvas(); window.addEventListener('resize', resizeCanvas);
+function drawDNA() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const t = Date.now() * 0.0008;
+  const cols = Math.ceil(canvas.width / 130);
+  for (let c = 0; c < cols; c++) {
+    const x = c * 130 + 65;
+    for (let i = 0; i < 18; i++) {
+      const yBase = (i / 18) * canvas.height + (t * 25) % canvas.height;
+      const yy = yBase % canvas.height;
+      const wave = Math.sin(i * 0.55 + t + c * 0.8) * 22;
+      const alpha = 0.12 + Math.abs(Math.sin(i * 0.3 + t)) * 0.08;
+      ctx.beginPath(); ctx.moveTo(x + wave, yy); ctx.lineTo(x - wave, yy);
+      ctx.strokeStyle = `rgba(0,229,196,${alpha * 0.35})`; ctx.lineWidth = 0.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + wave, yy, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,229,196,${alpha})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(x - wave, yy, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(26,127,255,${alpha})`; ctx.fill();
+    }
+  }
+  requestAnimationFrame(drawDNA);
+}
+drawDNA();
+
+// Particles
+const pc = document.getElementById('particles');
+for (let i = 0; i < 18; i++) {
+  const p = document.createElement('div'); p.className = 'particle';
+  const sz = Math.random() * 3.5 + 1.5;
+  const cl = ['rgba(0,229,196,0.35)','rgba(26,127,255,0.25)','rgba(255,77,158,0.18)'][Math.floor(Math.random()*3)];
+  p.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;background:${cl};animation-duration:${9+Math.random()*11}s;animation-delay:-${Math.random()*10}s`;
+  pc.appendChild(p);
+}
+
+// ── STATUS ────────────────────────────────────────────────────────────────
+async function checkStatus() {
+  try {
+    const r = await fetch(`${API}/health`, { signal: AbortSignal.timeout(4000) });
+    const d = await r.json();
+    document.getElementById('status-text').textContent = d.status === 'ok' ? 'System Online' : 'Server Error';
+  } catch { document.getElementById('status-text').textContent = 'Server Offline'; }
+}
+checkStatus();
+
+// ── AUTH ──────────────────────────────────────────────────────────────────
+function showAuth(mode) {
+  authMode = mode;
+  document.getElementById('auth-title').textContent = mode === 'login' ? 'SIGN IN' : 'CREATE ACCOUNT';
+  document.getElementById('auth-sub').textContent = mode === 'login' ? 'Access your DNA health profile' : 'Begin your genomic health journey';
+  document.getElementById('name-group').style.display = mode === 'register' ? 'block' : 'none';
+  document.getElementById('auth-toggle').innerHTML = mode === 'login' ? 'No account? <a onclick="showAuth(\'register\')">Create one free</a>' : 'Have an account? <a onclick="showAuth(\'login\')">Sign in</a>';
+  document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'ENTER HELIX' : 'CREATE ACCOUNT';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+async function submitAuth() {
+  const email = document.getElementById('auth-email').value;
+  const password = document.getElementById('auth-password').value;
+  const full_name = document.getElementById('reg-name').value;
+  if (!email || !password) { showAuthError('Please fill in all fields'); return; }
+  const btn = document.getElementById('auth-submit-btn');
+  btn.innerHTML = '<span class="spinner" style="border-top-color:#020508"></span>Loading...'; btn.disabled = true;
+  try {
+    const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+    const body = authMode === 'login' ? { email, password } : { email, password, full_name };
+    const r = await fetch(`${API}${endpoint}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) { showAuthError(d.error || 'Failed'); return; }
+    token = d.token; user = d.user;
+    localStorage.setItem('helix_token', token);
+    localStorage.setItem('helix_user', JSON.stringify(user));
+    loadApp();
+  } catch (e) { showAuthError('Cannot connect to server. Is it running? Type: node server.js'); }
+  finally { btn.innerHTML = authMode === 'login' ? 'ENTER HELIX' : 'CREATE ACCOUNT'; btn.disabled = false; }
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error'); el.textContent = msg; el.style.display = 'block';
+}
+
+// ── APP INIT ──────────────────────────────────────────────────────────────
+function loadApp() {
+  if (!token || !user) {
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('header-auth').style.display = 'flex';
+    document.getElementById('header-user').style.display = 'none';
+    return;
+  }
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'flex';
+  document.getElementById('header-auth').style.display = 'none';
+  document.getElementById('header-user').style.display = 'flex';
+  const name = user.full_name || user.email;
+  document.getElementById('header-username').textContent = name;
+  document.getElementById('sidebar-name').textContent = name;
+  document.getElementById('sidebar-email').textContent = user.email;
+  document.getElementById('sidebar-avatar').textContent = name.slice(0,2).toUpperCase();
+  if (GEMINI_KEY) document.getElementById('gemini-key-input').value = GEMINI_KEY;
+  if (currentUploadId) loadUploads();
+}
+
+function logout() {
+  token = null; user = null; currentUploadId = null;
+  ['helix_token','helix_user','helix_upload_id','helix_risks'].forEach(k => localStorage.removeItem(k));
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('header-auth').style.display = 'flex';
+  document.getElementById('header-user').style.display = 'none';
+}
+
+function clearAndLogout() {
+  localStorage.clear(); location.reload();
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────────────────
+function saveGeminiKey() {
+  GEMINI_KEY = document.getElementById('gemini-key-input').value.trim();
+  localStorage.setItem('helix_gemini_key', GEMINI_KEY);
+  showToast('✅ Gemini API key saved!');
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  ['upload','analysis','risk','nutrition','chat','settings'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = 'none';
+    document.getElementById(`nav-${t}`)?.classList.remove('active');
+  });
+  document.getElementById(`tab-${tab}`).style.display = 'block';
+  document.getElementById(`nav-${tab}`)?.classList.add('active');
+  if (tab === 'nutrition') renderNutritionTab();
+  if (tab === 'risk' && cachedRisks.length) renderRisks(cachedRisks);
+}
+
+// ── DNA UPLOAD ────────────────────────────────────────────────────────────
+const SAMPLE = `rs429358\tTC\nrs7412\tCC\nrs1801133\tCT\nrs9939609\tAA\nrs4680\tAG\nrs4988235\tCC\nrs6265\tCT\nrs1800497\tAG\nrs1799945\tCG\nrs1801282\tCG\nrs53576\tAG\nrs1042522\tCG`;
+
+function loadSample() {
+  document.getElementById('dna-input').value = SAMPLE;
+  showToast('Sample DNA loaded! Click Analyze DNA.');
+}
+
+function handleFile(input) {
+  const f = input.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('dna-input').value = e.target.result;
+    document.getElementById('file-label').textContent = `✅ ${f.name} loaded`;
+    showToast(`File "${f.name}" loaded!`);
+  };
+  reader.readAsText(f);
+}
+
+async function uploadDNA() {
+  const raw = document.getElementById('dna-input').value.trim();
+  if (!raw) { showToast('Please enter or upload DNA data first!', true); return; }
+  const btn = document.getElementById('upload-btn');
+  btn.innerHTML = '<span class="spinner"></span>Uploading...'; btn.disabled = true;
+  document.getElementById('upload-status').textContent = '';
+  try {
+    const r = await fetch(`${API}/api/dna/paste`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ raw_text: raw })
+    });
+    if (r.status === 401) { showToast('Session expired. Please log out and log in again.', true); return; }
+    const d = await r.json();
+    if (!r.ok) { showToast(d.error || 'Upload failed', true); return; }
+    currentUploadId = d.upload_id;
+    localStorage.setItem('helix_upload_id', currentUploadId);
+    document.getElementById('upload-status').textContent = `✅ ${d.snp_count} SNPs uploaded`;
+    showToast(`✅ ${d.snp_count} SNPs uploaded! Running analysis...`);
+    loadUploads();
+    // Run risk analysis
+    await loadRisks();
+    // Run AI analysis if key available
+    await runAnalysis();
+    switchTab('analysis');
+  } catch (e) { showToast('Server error. Is it running? Type: node server.js', true); }
+  finally { btn.innerHTML = '🔬 Analyze DNA'; btn.disabled = false; }
+}
+
+async function loadUploads() {
+  try {
+    const r = await fetch(`${API}/api/dna/uploads`, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d.length) return;
+    if (!currentUploadId) { currentUploadId = d[0].id; localStorage.setItem('helix_upload_id', currentUploadId); }
+    document.getElementById('uploads-list-card').style.display = 'block';
+    document.getElementById('uploads-list').innerHTML = d.map(u => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer" onclick="selectUpload(${u.id})">
+        <div><span style="color:var(--teal);font-family:'JetBrains Mono',monospace">${u.filename}</span><span style="color:var(--muted);font-size:11px;margin-left:8px">${u.snp_count} SNPs</span>${currentUploadId==u.id?'<span class="badge badge-low" style="margin-left:6px">Active</span>':''}</div>
+        <span style="color:var(--muted);font-size:11px">${new Date(u.created_at).toLocaleDateString()}</span>
+      </div>`).join('');
+    await loadRisks();
+  } catch {}
+}
+
+async function selectUpload(id) {
+  currentUploadId = id;
+  localStorage.setItem('helix_upload_id', id);
+  await loadRisks();
+  loadUploads();
+  showToast('DNA profile switched!');
+}
+
+// ── DISEASE RISK ──────────────────────────────────────────────────────────
+async function loadRisks() {
+  if (!currentUploadId) return;
+  try {
+    const r = await fetch(`${API}/api/risk/${currentUploadId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (!r.ok) return;
+    const d = await r.json();
+    cachedRisks = d.risks || [];
+    localStorage.setItem('helix_risks', JSON.stringify(cachedRisks));
+    renderRisks(cachedRisks);
+  } catch {}
+}
+
+function renderRisks(risks) {
+  const colors = { high:'#ff5050', medium:'#ffaa00', low:'#00e5c4' };
+  document.getElementById('risk-content').innerHTML = risks.map(r => `
+    <div class="risk-item">
+      <div class="risk-header">
+        <div><span class="risk-name">${r.disease}</span><span class="badge badge-${r.level}">${r.level.toUpperCase()}</span></div>
+        <span class="risk-pct" style="color:${colors[r.level]}">${Math.round(r.score)}%</span>
+      </div>
+      <div class="risk-bar-bg"><div class="risk-bar-fill" style="width:${r.score}%;background:${colors[r.level]}"></div></div>
+    </div>`).join('');
+}
+
+// ── AI ANALYSIS ───────────────────────────────────────────────────────────
+async function runAnalysis() {
+  if (!currentUploadId) return;
+  document.getElementById('analysis-empty').style.display = 'none';
+  document.getElementById('analysis-result').style.display = 'none';
+  document.getElementById('analysis-loading').style.display = 'block';
+
+  // Try with API key first
+  if (GEMINI_KEY) {
+    try {
+      const riskSummary = cachedRisks.map(r => `${r.disease}: ${Math.round(r.score)}% (${r.level})`).join('\n');
+      const text = await callGemini(`You are HELIX, a DNA genomics health analyst. Analyze these disease risk scores and give a comprehensive health report.\n\nDisease Risk Scores:\n${riskSummary}\n\nProvide:\n## Disease Risk Assessment\n## Metabolic Health\n## Mental Health Genetics\n## Key Health Risks\n## Lifestyle Recommendations\n\nBe specific, reference the actual risks and percentages.`);
+      document.getElementById('report-content').innerHTML = formatText(text);
+      document.getElementById('analysis-loading').style.display = 'none';
+      document.getElementById('analysis-result').style.display = 'block';
+      return;
+    } catch (e) { console.log('Gemini failed, using built-in analysis'); }
+  }
+
+  // Built-in analysis based on risk scores
+  const report = generateBuiltInReport(cachedRisks);
+  document.getElementById('report-content').innerHTML = formatText(report);
+  document.getElementById('analysis-loading').style.display = 'none';
+  document.getElementById('analysis-result').style.display = 'block';
+}
+
+function generateBuiltInReport(risks) {
+  if (!risks.length) return '## No Data\nPlease upload your DNA data first.';
+  const high = risks.filter(r => r.level === 'high');
+  const medium = risks.filter(r => r.level === 'medium');
+  const low = risks.filter(r => r.level === 'low');
+  let report = `## Disease Risk Assessment\n`;
+  report += `Based on your SNP variants, here is your personalized risk profile:\n\n`;
+  if (high.length) report += `**High Risk Conditions:** ${high.map(r=>`${r.disease} (${Math.round(r.score)}%)`).join(', ')}\n\n`;
+  if (medium.length) report += `**Medium Risk Conditions:** ${medium.map(r=>`${r.disease} (${Math.round(r.score)}%)`).join(', ')}\n\n`;
+  if (low.length) report += `**Low Risk Conditions:** ${low.map(r=>`${r.disease} (${Math.round(r.score)}%)`).join(', ')}\n\n`;
+
+  report += `## Key Health Insights\n`;
+  risks.forEach(r => {
+    const insights = SNP_INSIGHTS[r.disease];
+    if (insights) report += `**${r.disease}** (${Math.round(r.score)}%): ${insights.insight}\n\n`;
+  });
+
+  report += `## Metabolic Health\n`;
+  const obesity = risks.find(r => r.disease.includes('Obesity'));
+  const diabetes = risks.find(r => r.disease.includes('Diabetes'));
+  const mthfr = risks.find(r => r.disease.includes('MTHFR'));
+  if (obesity?.level === 'high') report += `Your FTO gene variant increases obesity risk. Focus on low-calorie, high-fiber diet and regular exercise.\n\n`;
+  if (diabetes?.level !== 'low') report += `Your genetic profile shows elevated metabolic risk. Monitor blood sugar and maintain healthy weight.\n\n`;
+  if (mthfr?.level !== 'low') report += `MTHFR variant detected. Your body may have reduced ability to process folate. Use methylfolate supplements instead of folic acid.\n\n`;
+
+  report += `## Lifestyle Recommendations\n`;
+  if (high.some(r => r.disease.includes('Cardiovascular') || r.disease.includes('Alzheimer'))) {
+    report += `- Follow a Mediterranean diet rich in omega-3s and antioxidants\n- Regular aerobic exercise (30 min/day)\n- Avoid smoking and limit alcohol\n`;
+  }
+  if (high.some(r => r.disease.includes('Obesity'))) {
+    report += `- Low glycaemic diet, avoid refined sugars\n- Strength training to boost metabolism\n`;
+  }
+  if (high.some(r => r.disease.includes('Depression'))) {
+    report += `- Regular exercise boosts BDNF naturally\n- Omega-3 supplementation supports mood\n- Mindfulness and stress management\n`;
+  }
+  return report;
+}
+
+// ── NUTRITION TAB ─────────────────────────────────────────────────────────
+function renderNutritionTab() {
+  if (!currentUploadId || !cachedRisks.length) {
+    document.getElementById('nut-empty').style.display = 'block';
+    document.getElementById('nut-content').style.display = 'none';
+    return;
+  }
+  document.getElementById('nut-empty').style.display = 'none';
+  document.getElementById('nut-content').style.display = 'block';
+
+  const plan = buildNutritionPlan(cachedRisks);
+
+  // Risk tags
+  const colors = { high:'#ff5050', medium:'#ffaa00', low:'#00e5c4' };
+  document.getElementById('nut-risk-tags').innerHTML = cachedRisks.slice(0,6).map(r =>
+    `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;margin:2px;background:rgba(${r.level==='high'?'255,80,80':r.level==='medium'?'255,170,0':'0,229,196'},0.1);color:${colors[r.level]};border:1px solid rgba(${r.level==='high'?'255,80,80':r.level==='medium'?'255,170,0':'0,229,196'},0.2)">${r.disease} ${Math.round(r.score)}%</span>`
+  ).join('');
+
+  // Avoid
+  document.getElementById('nut-avoid').innerHTML = plan.avoid.map(f =>
+    `<div class="food-item"><span class="food-dot" style="background:#ff5050"></span>${f}</div>`
+  ).join('');
+
+  // Eat
+  document.getElementById('nut-eat').innerHTML = plan.eat.map(f =>
+    `<div class="food-item"><span class="food-dot" style="background:var(--teal)"></span>${f}</div>`
+  ).join('');
+
+  // Supplements
+  document.getElementById('nut-supplements').innerHTML = plan.supplements.map(s =>
+    `<span class="sup-pill">${s}</span>`
+  ).join('');
+
+  // Why
+  document.getElementById('nut-why').innerHTML = formatText(plan.why);
+}
+
+function buildNutritionPlan(risks) {
+  const map = Object.fromEntries(risks.map(r => [r.disease, r]));
+  const avoid = new Set(), eat = new Set(), sups = new Set();
+  let whyParts = [];
+
+  const hasHigh = (name) => risks.find(r => r.disease.includes(name) && (r.level==='high'||r.level==='medium'));
+
+  // Cardiovascular / Alzheimer's
+  if (hasHigh('Cardiovascular') || hasHigh('Alzheimer')) {
+    avoid.add('Saturated fats — red meat, butter, full-fat dairy');
+    avoid.add('Trans fats — fast food, margarine, fried foods');
+    avoid.add('Excessive salt — processed meats, canned foods');
+    eat.add('Fatty fish (salmon, sardines) — omega-3s protect the heart & brain');
+    eat.add('Berries (blueberries, strawberries) — antioxidants reduce brain inflammation');
+    eat.add('Olive oil — monounsaturated fats support heart health');
+    eat.add('Walnuts & almonds — omega-3s and vitamin E');
+    sups.add('Omega-3 EPA/DHA (2g/day)');
+    sups.add('CoQ10 (100mg/day)');
+    whyParts.push('**Cardiovascular/Alzheimer\'s risk:** Your APOE variant affects fat metabolism. Omega-3 rich foods and antioxidants are critical for protecting your heart and brain.');
+  }
+
+  // Obesity / Diabetes
+  if (hasHigh('Obesity') || hasHigh('Diabetes')) {
+    avoid.add('Refined sugars — white bread, sweets, sugary drinks');
+    avoid.add('High fructose corn syrup — sodas, processed foods');
+    avoid.add('White rice and refined carbohydrates');
+    eat.add('Leafy greens (spinach, kale) — low calorie, high nutrients');
+    eat.add('Legumes & lentils — slow digesting carbs stabilize blood sugar');
+    eat.add('Quinoa & oats — complex carbs with fiber');
+    eat.add('Apple cider vinegar — helps insulin sensitivity');
+    sups.add('Berberine (500mg 3x/day) — blood sugar control');
+    sups.add('Chromium Picolinate');
+    whyParts.push('**FTO/Obesity risk:** Your FTO gene variant makes weight management harder. Low glycaemic foods are essential to counteract this genetic tendency.');
+  }
+
+  // Lactose intolerance
+  if (hasHigh('Lactose')) {
+    avoid.add('Dairy milk — triggers digestive issues (lactose intolerant genotype)');
+    avoid.add('Soft cheeses, ice cream, butter');
+    eat.add('Plant-based milks (oat, almond, coconut) — lactose-free alternatives');
+    eat.add('Hard aged cheeses (cheddar, parmesan) — lower lactose content');
+    eat.add('Yogurt with live cultures — bacteria breaks down lactose');
+    sups.add('Lactase enzyme supplement');
+    sups.add('Calcium + Vitamin D3 (dairy-free source)');
+    whyParts.push('**Lactose Intolerance:** Your LCT gene variant means you lack lactase enzyme. Avoid dairy or use lactase supplements and plant-based alternatives.');
+  }
+
+  // MTHFR
+  if (hasHigh('MTHFR')) {
+    avoid.add('Folic acid (synthetic) — found in most supplements and fortified foods');
+    avoid.add('Excessive alcohol — depletes folate and B vitamins');
+    avoid.add('Unfiltered water — may contain excess heavy metals');
+    eat.add('Dark leafy greens (spinach, broccoli) — natural methylfolate');
+    eat.add('Eggs — natural choline and B12');
+    eat.add('Liver (beef/chicken) — highest source of natural folate');
+    eat.add('Avocado — natural folate source');
+    sups.add('Methylfolate (NOT folic acid) — 400-800mcg/day');
+    sups.add('Methylcobalamin B12 (NOT cyanocobalamin)');
+    sups.add('Magnesium Glycinate (400mg/day)');
+    whyParts.push('**MTHFR C677T variant:** Your enzyme efficiency is reduced 30-70%. You cannot convert synthetic folic acid properly. ONLY use methylfolate form of B9.');
+  }
+
+  // Depression / Mental Health
+  if (hasHigh('Depression')) {
+    avoid.add('Excessive caffeine — worsens anxiety and disrupts sleep');
+    avoid.add('Alcohol — depresses nervous system despite short-term relief');
+    avoid.add('Processed/ultra-processed foods — linked to increased depression risk');
+    eat.add('Dark chocolate (70%+) — boosts serotonin and dopamine');
+    eat.add('Fermented foods (kimchi, kefir, sauerkraut) — gut-brain axis support');
+    eat.add('Pumpkin seeds — highest plant source of tryptophan');
+    eat.add('Turmeric — curcumin has strong anti-inflammatory brain effects');
+    sups.add('Omega-3 DHA (1g/day) — brain health');
+    sups.add('Magnesium Glycinate — reduces anxiety');
+    sups.add('Vitamin D3 (2000IU/day)');
+    whyParts.push('**BDNF/Depression risk:** Your genetic profile affects brain plasticity. Exercise is the most powerful BDNF booster. Omega-3s and gut health directly impact mood.');
+  }
+
+  // Iron Overload
+  if (hasHigh('Iron')) {
+    avoid.add('Iron-fortified cereals and breads');
+    avoid.add('Red meat (limit to 1x/week)');
+    avoid.add('Vitamin C with iron-rich meals — increases iron absorption');
+    eat.add('Green tea — naturally inhibits iron absorption');
+    eat.add('Calcium-rich foods — competes with iron absorption');
+    eat.add('Turmeric — chelates excess iron');
+    sups.add('IP6 (Inositol Hexaphosphate) — iron chelator');
+    whyParts.push('**HFE Iron Overload risk:** Your HFE variant causes excess iron storage. Avoid iron supplements and limit red meat. Regular blood donation can help reduce iron levels.');
+  }
+
+  // Defaults if nothing specific
+  if (eat.size === 0) {
+    eat.add('Colorful vegetables — antioxidants and phytonutrients');
+    eat.add('Fatty fish (salmon, mackerel) — omega-3s');
+    eat.add('Berries — antioxidants and fiber');
+    eat.add('Nuts and seeds — healthy fats and minerals');
+    eat.add('Legumes — fiber and plant protein');
+    avoid.add('Ultra-processed foods — inflammatory and nutrient-poor');
+    avoid.add('Refined sugars — spikes blood sugar');
+    avoid.add('Excessive alcohol — depletes nutrients');
+    sups.add('Vitamin D3 + K2');
+    sups.add('Omega-3 EPA/DHA');
+    sups.add('Magnesium Glycinate');
+  }
+
+  const why = whyParts.length
+    ? whyParts.join('\n\n')
+    : 'These recommendations are based on general nutrigenomics principles for optimal health based on your DNA profile.';
+
+  return {
+    avoid: [...avoid].slice(0, 8),
+    eat: [...eat].slice(0, 8),
+    supplements: [...sups].slice(0, 7),
+    why: why + '\n\n**⚠️ Always consult a healthcare professional before making major dietary changes or starting supplements.**'
+  };
+}
+
+// ── ENHANCED NUTRITION (with Gemini) ──────────────────────────────────────
+async function getEnhancedNutrition() {
+  if (!GEMINI_KEY) { switchTab('settings'); showToast('Please add your Gemini API key in Settings first!', true); return; }
+  const btn = document.getElementById('enhanced-btn');
+  btn.innerHTML = '<span class="spinner"></span>Generating...'; btn.disabled = true;
+  try {
+    const riskSummary = cachedRisks.map(r => `${r.disease}: ${Math.round(r.score)}% (${r.level})`).join('\n');
+    const text = await callGemini(`You are HELIX, a nutrigenomics expert. Based on these DNA disease risk scores, create an extremely detailed, personalized nutrition plan.\n\nRisk Profile:\n${riskSummary}\n\nProvide detailed explanation of:\n## Why These Foods Work For This DNA Profile\n## Daily Meal Schedule (Breakfast, Lunch, Dinner, Snacks)\n## Foods That Genetically Target Your Highest Risks\n## Foods to Strictly Avoid and Why\n## Supplement Timing and Dosages\n\nBe very specific and reference the genetic risks.`);
+    document.getElementById('enhanced-content').innerHTML = formatText(text);
+    document.getElementById('enhanced-result').style.display = 'block';
+    showToast('✅ AI-enhanced nutrition plan ready!');
+  } catch (e) { showToast('Gemini error: ' + e.message + '. Check your API key in Settings.', true); }
+  finally { btn.innerHTML = '🤖 Get AI-Enhanced Plan (Needs API Key)'; btn.disabled = false; }
+}
+
+// ── CHAT ──────────────────────────────────────────────────────────────────
+function quickAsk(q) { document.getElementById('chat-input').value = q; sendChat(); }
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim(); if (!text) return;
+  input.value = '';
+  chatHistory.push({ role: 'user', content: text });
+  appendMsg('user', text);
+  const typing = appendTyping();
+
+  try {
+    let reply = '';
+
+    if (GEMINI_KEY) {
+      // Use Gemini AI
+      const riskContext = cachedRisks.length
+        ? `\n\nPatient DNA Risk Profile:\n${cachedRisks.map(r=>`${r.disease}: ${Math.round(r.score)}% (${r.level})`).join('\n')}`
+        : '';
+      const prompt = `You are HELIX, an advanced AI DNA genomics health analyst. Be professional, warm, empathetic, scientific yet clear. Always note genetic risk does not equal certainty.${riskContext}\n\nUser question: ${text}`;
+      reply = await callGemini(prompt);
+    } else {
+      // Smart built-in responses based on DNA data
+      reply = generateSmartReply(text, cachedRisks);
+    }
+
+    typing.remove();
+    chatHistory.push({ role: 'assistant', content: reply });
+    appendMsg('ai', reply);
+  } catch (e) {
+    typing.remove();
+    // Fallback to built-in
+    const reply = generateSmartReply(text, cachedRisks);
+    chatHistory.push({ role: 'assistant', content: reply });
+    appendMsg('ai', reply);
+  }
+}
+
+function generateSmartReply(question, risks) {
+  const q = question.toLowerCase();
+  const high = risks.filter(r => r.level === 'high');
+  const medium = risks.filter(r => r.level === 'medium');
+
+  // Disease risk question
+  if (q.includes('disease') || q.includes('risk') || q.includes('condition')) {
+    if (!risks.length) return "Please upload your DNA data first on the DNA Upload tab, then I can show your specific disease risks! 🧬";
+    let reply = "## Your Disease Risk Profile\n\n";
+    if (high.length) reply += `**High Risk:** ${high.map(r=>`${r.disease} (${Math.round(r.score)}%)`).join(', ')}\n\n`;
+    if (medium.length) reply += `**Medium Risk:** ${medium.map(r=>`${r.disease} (${Math.round(r.score)}%)`).join(', ')}\n\n`;
+    reply += "Go to the **Disease Risk** tab to see detailed risk bars for each condition.\n\n⚠️ Genetic risk ≠ certainty. Consult a healthcare professional.";
+    return reply;
+  }
+
+  // Food avoid
+  if (q.includes('avoid') || q.includes('cannot eat') || q.includes('bad food')) {
+    if (!risks.length) return "Upload your DNA first to get personalized food recommendations!";
+    const plan = buildNutritionPlan(risks);
+    return "## Foods to Avoid Based on Your DNA\n\n" + plan.avoid.map(f=>`- ${f}`).join('\n') + "\n\n💡 Check the **Nutrition** tab for your complete personalized plan!";
+  }
+
+  // Food eat
+  if (q.includes('eat') || q.includes('food') || q.includes('diet') || q.includes('meal')) {
+    if (!risks.length) return "Upload your DNA first to get personalized food recommendations!";
+    const plan = buildNutritionPlan(risks);
+    return "## Foods to Eat Based on Your DNA\n\n" + plan.eat.map(f=>`- ${f}`).join('\n') + "\n\n💡 Check the **Nutrition** tab for your complete personalized plan!";
+  }
+
+  // Supplements
+  if (q.includes('supplement') || q.includes('vitamin') || q.includes('mineral')) {
+    if (!risks.length) return "Upload your DNA first to get personalized supplement recommendations!";
+    const plan = buildNutritionPlan(risks);
+    return "## Recommended Supplements for Your DNA\n\n" + plan.supplements.map(s=>`- ${s}`).join('\n') + "\n\n⚠️ Always consult a doctor before starting supplements.";
+  }
+
+  // MTHFR
+  if (q.includes('mthfr')) {
+    return "## MTHFR Gene Variant\n\nMTHFR (methylenetetrahydrofolate reductase) is an enzyme that converts folate to its active form. The C677T variant (rs1801133) reduces this enzyme's efficiency by 30–70%.\n\n**What this means:**\n- Cannot process synthetic folic acid properly\n- Higher homocysteine levels (cardiovascular risk)\n- May affect mood and methylation\n\n**Action steps:**\n- Use **Methylfolate** (NOT folic acid)\n- Take **Methylcobalamin B12** (NOT cyanocobalamin)\n- Avoid fortified foods with folic acid\n- Eat dark leafy greens, eggs, and legumes\n\n⚠️ Consult a doctor for personalised advice.";
+  }
+
+  // Alzheimer's / APOE
+  if (q.includes('alzheimer') || q.includes('apoe') || q.includes('memory')) {
+    return "## APOE Gene & Alzheimer's Risk\n\nThe APOE gene has three variants: ε2, ε3, ε4. The ε4 allele (rs429358 C allele) increases Alzheimer's risk 3–4 times.\n\n**Protective actions:**\n- Mediterranean diet (olive oil, fish, vegetables)\n- Regular aerobic exercise\n- Mental stimulation and social activity\n- Omega-3 DHA supplementation\n- Quality sleep (clears brain waste)\n- Avoid saturated fats and smoking\n\n⚠️ Having this variant does NOT mean you will get Alzheimer's.";
+  }
+
+  // Lactose
+  if (q.includes('lactose') || q.includes('dairy') || q.includes('milk')) {
+    return "## Lactose Intolerance Genetics\n\nThe LCT gene variant rs4988235 determines if you produce lactase enzyme as an adult. CC genotype = lactose intolerant.\n\n**If you are lactose intolerant:**\n- Avoid: milk, soft cheese, ice cream\n- OK in small amounts: hard cheese, butter\n- Good alternatives: oat milk, almond milk, coconut milk\n- Lactase enzyme supplements can help\n\nCheck the **Nutrition** tab for your complete plan!";
+  }
+
+  // API key question
+  if (q.includes('api') || q.includes('key') || q.includes('gemini')) {
+    return "## Getting Your Free Gemini API Key\n\n1. Go to **https://aistudio.google.com/app/apikey**\n2. Sign in with your Google account\n3. Click **Create API key**\n4. Copy the key (starts with AIza...)\n5. Go to **Settings** tab in HELIX\n6. Paste your key and click Save\n\nOnce added, I can give you full AI-powered answers! 🚀\n\n**Note:** Gemini is completely free — 15 requests/minute, 1500/day.";
+  }
+
+  // Greeting
+  if (q.includes('hello') || q.includes('hi') || q.includes('hey')) {
+    return `Hello! 👋 I'm HELIX, your personal DNA health analyst!\n\n${risks.length ? `I can see you have ${risks.length} SNP variants analyzed. Your highest risks are: **${high.slice(0,2).map(r=>r.disease).join(', ') || 'none detected'}**.\n\nAsk me about your disease risks, foods, or supplements!` : 'Upload your DNA data on the **DNA Upload** tab to get started!'}\n\n💡 Add a free Gemini API key in **Settings** for full AI-powered answers!`;
+  }
+
+  // Default
+  return `I understand you're asking about: "${question}"\n\n${risks.length ? `Based on your DNA profile (${risks.length} variants analyzed), I can help with:\n- **Disease risks** — ask "what are my risks?"\n- **Food advice** — ask "what foods should I avoid?"\n- **Supplements** — ask "what supplements do I need?"\n- **Specific genes** — ask "explain MTHFR" or "explain APOE"` : 'Please upload your DNA data first on the **DNA Upload** tab!'}\n\n💡 For full AI answers, add your free Gemini API key in the **Settings** tab!`;
+}
+
+// ── GEMINI API CALL ───────────────────────────────────────────────────────
+async function callGemini(prompt) {
+  if (!GEMINI_KEY) throw new Error('No API key');
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 1200 } })
+  });
+  const d = await r.json();
+  if (d.error) throw new Error(d.error.message);
+  return d.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
+}
+
+// ── CHAT HELPERS ──────────────────────────────────────────────────────────
+function appendMsg(role, text) {
+  const c = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role === 'user' ? 'user' : ''}`;
+  div.innerHTML = `<div class="msg-avatar ${role==='user'?'user':'ai'}">${role==='user'?'👤':'🧬'}</div><div class="msg-bubble ${role==='user'?'user':'ai'}">${formatText(text)}</div>`;
+  c.appendChild(div); c.scrollTop = c.scrollHeight; return div;
+}
+function appendTyping() {
+  const c = document.getElementById('chat-messages');
+  const div = document.createElement('div'); div.className = 'msg';
+  div.innerHTML = `<div class="msg-avatar ai">🧬</div><div class="msg-bubble ai"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  c.appendChild(div); c.scrollTop = c.scrollHeight; return div;
+}
+
+// ── FORMAT TEXT ───────────────────────────────────────────────────────────
+function formatText(t) {
+  return t
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/^## (.*$)/gm,'<h2>$1</h2>')
+    .replace(/^### (.*$)/gm,'<h3 style="font-size:13px;font-weight:600;color:#4f9eff;margin:10px 0 4px">$1</h3>')
+    .replace(/^- (.*$)/gm,'<div class="food-item" style="border-bottom:1px solid rgba(255,255,255,0.04);padding:5px 0"><span style="color:var(--teal);margin-right:8px">•</span>$1</div>')
+    .replace(/\n/g,'<br/>');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show' + (isError?' error':'');
+  setTimeout(() => t.className = 'toast', 3500);
+}
+
+// ── SNP INSIGHTS ──────────────────────────────────────────────────────────
+const SNP_INSIGHTS = {
+  'Cardiovascular Disease': { insight: 'APOE variant affects lipid metabolism. Elevated LDL cholesterol risk. Omega-3s and Mediterranean diet are protective.' },
+  "Alzheimer's Risk": { insight: 'APOE ε4 allele increases risk 3-4x. Lifestyle factors (exercise, diet, sleep) can significantly reduce this genetic risk.' },
+  'Obesity (FTO)': { insight: 'FTO A allele slows metabolism. Low-glycaemic diet and regular exercise can overcome this genetic tendency.' },
+  'Lactose Intolerance': { insight: 'LCT CC genotype means absent lactase in adulthood. Avoid dairy or use lactase enzyme supplements.' },
+  'MTHFR Folate Issue': { insight: 'C677T variant reduces folate enzyme 30-70%. Use methylfolate supplements, not synthetic folic acid.' },
+  'Depression Risk': { insight: 'BDNF Val66Met reduces brain plasticity. Exercise, omega-3s, and adequate sleep are powerful counterbalances.' },
+  'Type 2 Diabetes': { insight: 'FTO/PPARG variants affect insulin sensitivity. Low-GI diet and regular exercise significantly reduce this risk.' },
+  'Iron Overload (HFE)': { insight: 'HFE H63D variant causes iron accumulation. Limit red meat and iron-fortified foods. Blood donation helps.' },
+};
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+if (token && user) { loadApp(); } else { showAuth('login'); }
+</script>
+</body>
+</html>
